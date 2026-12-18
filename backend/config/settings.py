@@ -1,20 +1,45 @@
+import os
+
 # ==========================
 # VisionEdge Configuration
 # ==========================
 
-# Select input source
-# Options:
-# 0 -> Webcam
-# "assets/videos/traffic.mp4" -> Video file
-# "rtsp://username:password@ip:554/stream" -> IP Camera (later)
+# Detect deployment environment
+IS_RENDER = os.getenv("RENDER", "").lower() == "true"
 
-VIDEO_SOURCE = 0
 
-# Detection confidence
+# ==========================
+# VIDEO SOURCE
+# ==========================
+
+# Local development:
+# 0 = Laptop webcam
+
+# Render deployment:
+# None = Browser-based webcam frames
+
+if IS_RENDER:
+    VIDEO_SOURCE = None
+else:
+    VIDEO_SOURCE = 0
+
+
+# ==========================
+# AI DETECTION
+# ==========================
+
 CONFIDENCE_THRESHOLD = 0.5
 
-# Counting line position
+
+# ==========================
+# ANALYTICS
+# ==========================
+
 COUNTING_LINE_Y = 400
 
-# Window title
+
+# ==========================
+# DISPLAY
+# ==========================
+
 WINDOW_NAME = "VisionEdge AI Analytics"

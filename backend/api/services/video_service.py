@@ -50,9 +50,14 @@ os.makedirs(
 # VIDEO SOURCE
 # ============================================================
 
-VIDEO_SOURCE_ENV = os.getenv(
-    "VIDEO_SOURCE",
-    VIDEO_SOURCE,
+# Render must not try to open a physical webcam. The user's browser
+# captures webcam frames and sends them to /camera/frame instead.
+IS_RENDER = os.getenv("RENDER", "").lower() == "true"
+
+VIDEO_SOURCE_ENV = (
+    None
+    if IS_RENDER
+    else os.getenv("VIDEO_SOURCE", VIDEO_SOURCE)
 )
 
 
@@ -138,16 +143,21 @@ IS_FILE = (
 camera_lock = threading.Lock()
 
 
-camera = cv2.VideoCapture(
-    VIDEO_SOURCE_VALUE
-)
+# Render does not have access to the user's laptop webcam.
+# Browser camera frames are processed through /camera/frame.
+
+if VIDEO_SOURCE_VALUE is None:
+    camera = None
+    print("[INFO] Server-side video capture disabled.")
+else:
+    camera = cv2.VideoCapture(VIDEO_SOURCE_VALUE)
 
 
 # ============================================================
 # CAMERA SETTINGS
 # ============================================================
 
-if IS_WEBCAM:
+if IS_WEBCAM and camera is not None:
 
     camera.set(
         cv2.CAP_PROP_FRAME_WIDTH,
@@ -169,7 +179,14 @@ if IS_WEBCAM:
 # CAMERA STATUS
 # ============================================================
 
-if not camera.isOpened():
+if camera is None:
+
+    print(
+        "[INFO] Server-side video capture disabled. "
+        "Waiting for browser camera frames via /camera/frame."
+    )
+
+elif not camera.isOpened():
 
     print(
         "[ERROR] Could not open video source: "
@@ -262,6 +279,10 @@ except Exception as e:
 def reopen_camera():
 
     global camera
+
+    # There is no server-side camera in the Render deployment.
+    if VIDEO_SOURCE_VALUE is None:
+        return False
 
     with camera_lock:
 
@@ -1461,6 +1482,14 @@ def generate_frames():
 
     global camera
 
+    # Render cannot access the user's physical webcam.
+    # Live browser frames are handled by the /camera/frame endpoint.
+    if VIDEO_SOURCE_VALUE is None:
+        print(
+            "[INFO] Server video stream is disabled. "
+            "Use the browser camera through /camera/frame."
+        )
+        return
 
     print(
         "[INFO] VisionEdge frame generator started."
